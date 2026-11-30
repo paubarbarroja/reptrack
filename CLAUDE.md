@@ -16,7 +16,16 @@ DATABASE_URL=postgresql://reptrack:reptrack@localhost:5432/reptrack uvicorn app.
 cd frontend && npm install && npm run dev     # npm run build para producción
 ```
 
-No hay tests ni linter configurados. El compose no publica puertos al host (el README habla de `localhost:8080`, pero eso ya no aplica): para probar en local, añade temporalmente `ports:` o usa el modo sin Docker.
+`SECRET_KEY` es obligatoria: compose falla sin ella y `app/auth.py` aborta el arranque si mide menos de 32 caracteres o es un valor de ejemplo.
+
+Tests (pytest, solo en `backend/tests/`, sin dependencias de BD; la imagen no incluye pytest ni la carpeta de tests):
+
+```bash
+cd backend && docker build -t reptrack-api-test . && \
+  docker run --rm -v "$PWD/tests:/app/tests:ro" reptrack-api-test sh -c "pip install -q pytest && python -m pytest -q tests"
+```
+
+No hay linter configurado. El compose no publica puertos al host (el README habla de `localhost:8080`, pero eso ya no aplica): para probar en local, añade temporalmente `ports:` o usa el modo sin Docker.
 
 ## Arquitectura
 

@@ -15,7 +15,7 @@ services:
       - db
     environment:
       DATABASE_URL: postgresql://reptrack:reptrack@db:5432/reptrack
-      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      SECRET_KEY: ${SECRET_KEY:?Debes definir SECRET_KEY en .env (openssl rand -hex 32)}
     restart: unless-stopped
 
   frontend:

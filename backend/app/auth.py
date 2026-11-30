@@ -11,7 +11,24 @@ from sqlalchemy.orm import Session
 from . import models
 from .database import get_db
 
-SECRET_KEY = os.getenv("SECRET_KEY", "change-me-in-production")
+MIN_SECRET_KEY_LENGTH = 32
+# Valores públicos (defaults antiguos y placeholder de .env.example): firmar con
+# ellos permite a cualquiera forjar tokens válidos para cualquier usuario.
+INSECURE_SECRET_KEYS = frozenset({"change-me-in-production", "un-secreto-largo-y-aleatorio"})
+
+
+def load_secret_key() -> str:
+    """Lee SECRET_KEY del entorno y aborta el arranque si es insegura."""
+    key = os.getenv("SECRET_KEY", "")
+    if key in INSECURE_SECRET_KEYS or len(key) < MIN_SECRET_KEY_LENGTH:
+        raise RuntimeError(
+            f"SECRET_KEY ausente, de menos de {MIN_SECRET_KEY_LENGTH} caracteres o con un "
+            "valor de ejemplo. Genera una con `openssl rand -hex 32` y ponla en .env."
+        )
+    return key
+
+
+SECRET_KEY = load_secret_key()
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 1 week
 
