@@ -37,7 +37,7 @@ export default function Register() {
         </div>
         <div className="field">
           <label>Contraseña</label>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} maxLength={128} />
         </div>
         <button className="btn" type="submit">Crear cuenta</button>
       </form>

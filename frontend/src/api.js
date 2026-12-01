@@ -18,10 +18,16 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
   });
 
   if (!res.ok) {
+    if (res.status === 429) {
+      throw new Error("Demasiados intentos. Espera un minuto y vuelve a probar.");
+    }
     let detail = "Error de red";
     try {
       const data = await res.json();
-      detail = data.detail || detail;
+      // Errores de validación (422): FastAPI devuelve una lista de {msg, ...}
+      detail = Array.isArray(data.detail)
+        ? data.detail.map((d) => d.msg).join(". ")
+        : data.detail || detail;
     } catch (_) {}
     throw new Error(detail);
   }

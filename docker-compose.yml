@@ -4,28 +4,38 @@ services:
     environment:
       POSTGRES_DB: reptrack
       POSTGRES_USER: reptrack
-      POSTGRES_PASSWORD: reptrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Debes definir POSTGRES_PASSWORD en .env (openssl rand -hex 24)}
     volumes:
       - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reptrack -d reptrack"]
+      interval: 5s
+      retries: 10
     restart: unless-stopped
 
   api:
     build: ./backend
     depends_on:
-      - db
+      db: {condition: service_healthy}
     environment:
-      DATABASE_URL: postgresql://reptrack:reptrack@db:5432/reptrack
+      DATABASE_URL: postgresql://reptrack:${POSTGRES_PASSWORD}@db:5432/reptrack
       SECRET_KEY: ${SECRET_KEY:?Debes definir SECRET_KEY en .env (openssl rand -hex 32)}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      retries: 5
     restart: unless-stopped
 
-  frontend:
+  # Nombre de servicio único en cf-edge (Docker lo registra como alias DNS en
+  # todas las redes). El túnel de Cloudflare apunta al container_name.
+  reptrack-frontend:
     build:
       context: ./frontend
       args:
         VITE_API_URL: /api
     container_name: reptrack-web
     depends_on:
-      - api
+      api: {condition: service_healthy}
     networks:
       - default
       - cf-edge

@@ -1,19 +1,27 @@
 from datetime import date, datetime
 from typing import Optional, List
-from pydantic import BaseModel, EmailStr, ConfigDict
+from pydantic import BaseModel, EmailStr, ConfigDict, Field
+
+# Límites de entrada: evitan cuerpos gigantes (CPU de bcrypt, BD llena) y datos absurdos.
+PASSWORD_MIN_LENGTH = 8
+PASSWORD_MAX_LENGTH = 128  # bcrypt solo usa los primeros 72 bytes
+NAME_MAX_LENGTH = 100
+NOTES_MAX_LENGTH = 2000
+MAX_SETS_PER_SESSION = 100
 
 
 # --- Auth ---
 
 class UserCreate(BaseModel):
     email: EmailStr
-    password: str
-    name: str
+    password: str = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
+    name: str = Field(min_length=1, max_length=NAME_MAX_LENGTH)
 
 
 class UserLogin(BaseModel):
     email: EmailStr
-    password: str
+    # Sin mínimo: las cuentas antiguas pueden tener contraseñas más cortas.
+    password: str = Field(max_length=PASSWORD_MAX_LENGTH)
 
 
 class UserOut(BaseModel):
@@ -41,11 +49,11 @@ class ExerciseOut(BaseModel):
 # --- Workout set ---
 
 class WorkoutSetCreate(BaseModel):
-    exercise_id: int
-    set_number: int = 1
-    weight_kg: float
-    reps: int
-    rpe: Optional[float] = None
+    exercise_id: int = Field(ge=1)
+    set_number: int = Field(default=1, ge=1, le=100)
+    weight_kg: float = Field(ge=0, le=1000, allow_inf_nan=False)
+    reps: int = Field(ge=1, le=1000)
+    rpe: Optional[float] = Field(default=None, ge=0, le=10, allow_inf_nan=False)
 
 
 class WorkoutSetOut(BaseModel):
@@ -63,8 +71,8 @@ class WorkoutSetOut(BaseModel):
 
 class WorkoutSessionCreate(BaseModel):
     date: Optional[date] = None
-    notes: Optional[str] = None
-    sets: List[WorkoutSetCreate] = []
+    notes: Optional[str] = Field(default=None, max_length=NOTES_MAX_LENGTH)
+    sets: List[WorkoutSetCreate] = Field(default_factory=list, max_length=MAX_SETS_PER_SESSION)
 
 
 class WorkoutSessionOut(BaseModel):
